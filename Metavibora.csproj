@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Metavibora</AssemblyName>
+    <RootNamespace>Metavibora</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Pasta BepInEx copiada do celular (contém core/ e interop/) -->
+    <BepInExDir>$(MSBuildProjectDirectory)</BepInExDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- core -->
+    <Reference Include="BepInEx.Core"><HintPath>$(BepInExDir)/BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(BepInExDir)/BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(BepInExDir)/Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+
+    <!-- interop (gerado pelo BepInEx na primeira vez que o jogo abre) -->
+    <Reference Include="Assembly-CSharp"><HintPath>$(BepInExDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(BepInExDir)/Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(BepInExDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+</Project>
