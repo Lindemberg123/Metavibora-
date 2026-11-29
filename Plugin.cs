@@ -1,3 +1,4 @@
+using AmongUs.GameOptions;
 using System.Collections.Generic;
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
