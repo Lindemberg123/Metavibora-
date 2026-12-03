@@ -16,10 +16,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 6
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 6.0.x
+          dotnet-version: 10.0.x
 
       - name: Verify BepInEx and Among Us references
         shell: pwsh
@@ -68,7 +68,7 @@ jobs:
         run: |
           $out = "package/Metavibora"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item "bin/Release/net6.0/Metavibora.dll" "$out/Metavibora.dll"
+          Copy-Item "bin/Release/net10.0/Metavibora.dll" "$out/Metavibora.dll"
           @"
           Metavibora Tools 3.3.0
           Plugin BepInEx IL2CPP para Among Us.
@@ -90,7 +90,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Metavibora-Tools-DLL-3.3.0
-          path: bin/Release/net6.0/Metavibora.dll
+          path: bin/Release/net10.0/Metavibora.dll
           if-no-files-found: error
           retention-days: 30
 
