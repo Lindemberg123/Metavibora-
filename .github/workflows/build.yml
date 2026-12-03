@@ -72,7 +72,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           Copy-Item "bin/Release/net10.0/Metavibora.dll" "$out/Metavibora.dll"
           @"
-          Metavibora Tools 3.1.0
+          Metavibora Tools 3.2.0
           BepInEx IL2CPP plugin
 
           Features:
@@ -87,7 +87,7 @@ jobs:
           3. Copy this Metavibora.dll into BepInEx/plugins/.
           4. Start the game.
           "@ | Set-Content "$out/LEIA-ME.txt"
-          Compress-Archive -Path "$out/*" -DestinationPath "Metavibora-Tools-3.1.0.zip" -Force
+          Compress-Archive -Path "$out/*" -DestinationPath "Metavibora-Tools-3.2.0.zip" -Force
 
       - name: Upload DLL
         uses: actions/upload-artifact@v4
@@ -100,7 +100,7 @@ jobs:
       - name: Upload install package
         uses: actions/upload-artifact@v4
         with:
-          name: Metavibora-Tools-3.1.0
-          path: Metavibora-Tools-3.1.0.zip
+          name: Metavibora-Tools-3.2.0
+          path: Metavibora-Tools-3.2.0.zip
           if-no-files-found: error
           retention-days: 30
