@@ -7,21 +7,22 @@
     <RootNamespace>Metavibora</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>disable</ImplicitUsings>
-    <!-- Pasta BepInEx copiada do celular (contém core/ e interop/) -->
     <BepInExDir>$(MSBuildProjectDirectory)</BepInExDir>
+    <GameInteropDir Condition="Exists('$(MSBuildProjectDirectory)/BepInEx/interop/Assembly-CSharp.dll')">$(MSBuildProjectDirectory)/BepInEx/interop</GameInteropDir>
+    <GameInteropDir Condition="'$(GameInteropDir)' == ''">$(MSBuildProjectDirectory)</GameInteropDir>
+    <UnityInteropDir Condition="Exists('$(MSBuildProjectDirectory)/BepInEx/interop/UnityEngine.CoreModule.dll')">$(MSBuildProjectDirectory)/BepInEx/interop</UnityInteropDir>
+    <UnityInteropDir Condition="'$(UnityInteropDir)' == ''">$(MSBuildProjectDirectory)</UnityInteropDir>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- core -->
     <Reference Include="BepInEx.Core"><HintPath>$(BepInExDir)/BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(BepInExDir)/BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(BepInExDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppInterop.Runtime"><HintPath>$(BepInExDir)/Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
 
-    <!-- interop (gerado pelo BepInEx na primeira vez que o jogo abre) -->
-    <Reference Include="Assembly-CSharp"><HintPath>$(BepInExDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Il2Cppmscorlib"><HintPath>$(BepInExDir)/Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.CoreModule"><HintPath>$(BepInExDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(GameInteropDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(GameInteropDir)/Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityInteropDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
 </Project>
