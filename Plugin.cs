@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Metavibora;
 
-[BepInPlugin(Id, "Metavibora Tools", "3.0.0")]
+[BepInPlugin(Id, "Metavibora Tools", "3.1.0")]
 public sealed class MetaviboraPlugin : BasePlugin
 {
     public const string Id = "com.berg.metavibora";
@@ -22,13 +22,12 @@ public sealed class MetaviboraPlugin : BasePlugin
         UnityEngine.Object.DontDestroyOnLoad(gameObject);
         gameObject.AddComponent<MetaviboraOverlay>();
 
-        Log.LogInfo("Metavibora Tools carregado: bloco de notas e contador de tarefas.");
+        Log.LogInfo("Metavibora Tools 3.1.0 carregado: bloco de notas e contador de tarefas.");
     }
 }
 
 public sealed class MetaviboraOverlay : MonoBehaviour
 {
-    private const int WindowId = 51503;
     private static readonly BindingFlags InstanceFlags =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private static readonly BindingFlags StaticFlags =
@@ -37,15 +36,12 @@ public sealed class MetaviboraOverlay : MonoBehaviour
     private string notes = "";
     private string notesPath = "";
     private bool notesOpen;
-    private Rect notesWindow = new Rect(0, 0, 440, 330);
-
-    private Type guiType;
+    private bool guiReady;
+    private bool guiWarningShown;
     private MethodInfo guiButton;
     private MethodInfo guiLabel;
+    private MethodInfo guiBox;
     private MethodInfo guiTextArea;
-    private MethodInfo guiWindow;
-    private MethodInfo guiDragWindow;
-    private Delegate windowCallback;
 
     public MetaviboraOverlay(IntPtr ptr) : base(ptr) { }
 
@@ -61,98 +57,107 @@ public sealed class MetaviboraOverlay : MonoBehaviour
         catch { }
 
         CacheGuiMethods();
-        if (guiType != null && guiWindow != null)
-        {
-            var callbackType = guiWindow.GetParameters()[2].ParameterType;
-            var callbackMethod = GetType().GetMethod(
-                nameof(DrawNotesWindow), InstanceFlags);
-            windowCallback = Delegate.CreateDelegate(callbackType, this, callbackMethod);
-        }
     }
 
     private void CacheGuiMethods()
     {
-        guiType = AppDomain.CurrentDomain.GetAssemblies()
-            .Select(a => a.GetType("UnityEngine.GUI", false))
-            .FirstOrDefault(t => t != null);
+        try
+        {
+            // GUI is in IMGUIModule on current Unity versions. Resolve the exact
+            // assembly first instead of relying on it having been loaded already.
+            var guiType = Type.GetType("UnityEngine.GUI, UnityEngine.IMGUIModule", false);
 
-        if (guiType == null) return;
-
-        guiButton = GuiReflection.FindGuiMethod(guiType, "Button", 2);
-        guiLabel = GuiReflection.FindGuiMethod(guiType, "Label", 2);
-        guiTextArea = GuiReflection.FindGuiMethod(guiType, "TextArea", 2);
-        guiWindow = guiType.GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .FirstOrDefault(m =>
+            if (guiType == null)
             {
-                if (m.Name != "Window") return false;
-                var p = m.GetParameters();
-                return p.Length == 4 &&
-                       p[0].ParameterType == typeof(int) &&
-                       p[1].ParameterType == typeof(Rect) &&
-                       typeof(Delegate).IsAssignableFrom(p[2].ParameterType) &&
-                       p[3].ParameterType == typeof(string);
-            });
-        guiDragWindow = guiType.GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .FirstOrDefault(m => m.Name == "DragWindow" &&
-                                 m.GetParameters().Length == 1 &&
-                                 m.GetParameters()[0].ParameterType == typeof(Rect));
-    }
+                try
+                {
+                    var guiAssembly = Assembly.Load("UnityEngine.IMGUIModule");
+                    guiType = guiAssembly.GetType("UnityEngine.GUI", false);
+                }
+                catch { }
+            }
 
+            if (guiType == null)
+            {
+                guiType = AppDomain.CurrentDomain.GetAssemblies()
+                    .Select(a => a.GetType("UnityEngine.GUI", false))
+                    .FirstOrDefault(t => t != null);
+            }
+
+            if (guiType == null) return;
+
+            guiButton = GuiReflection.FindGuiMethod(guiType, "Button");
+            guiLabel = GuiReflection.FindGuiMethod(guiType, "Label");
+            guiBox = GuiReflection.FindGuiMethod(guiType, "Box");
+            guiTextArea = GuiReflection.FindGuiMethod(guiType, "TextArea");
+
+            guiReady = guiButton != null && guiLabel != null &&
+                       guiBox != null && guiTextArea != null;
+        }
+        catch
+        {
+            guiReady = false;
+        }
+    }
 
     private void OnGUI()
     {
-        if (guiType == null || guiButton == null || guiLabel == null) return;
+        if (!guiReady)
+        {
+            if (!guiWarningShown)
+            {
+                guiWarningShown = true;
+                // A later scene/load can make IMGUI available; retry once per frame
+                // until the module resolves successfully.
+                CacheGuiMethods();
+            }
+            return;
+        }
 
         try
         {
             var width = Screen.width;
-            var taskText = GetTaskCounterText();
+            var height = Screen.height;
 
+            var taskText = GetTaskCounterText();
             if (!string.IsNullOrEmpty(taskText))
-                guiLabel.Invoke(null, new object[] { new Rect(18, 18, 220, 28), taskText });
+                guiLabel.Invoke(null, new object[] { new Rect(16, 16, 230, 32), taskText });
 
             if ((bool)guiButton.Invoke(null, new object[] {
-                    new Rect(width - 142, 18, 124, 32), "Bloco de notas" }))
+                    new Rect(Math.Max(8, width - 154), 16, 138, 36), "Bloco de notas" }))
                 notesOpen = !notesOpen;
 
-            if (notesOpen && guiWindow != null && windowCallback != null)
-            {
-                notesWindow.x = Math.Max(8, (width - notesWindow.width) / 2);
-                notesWindow.y = Math.Max(45, (Screen.height - notesWindow.height) / 2);
-                notesWindow = (Rect)guiWindow.Invoke(null, new object[] {
-                    WindowId, notesWindow, windowCallback, "Metavibora | Anotações"
-                });
-            }
-        }
-        catch { }
-    }
+            if (!notesOpen) return;
 
-    private void DrawNotesWindow(int id)
-    {
-        if (guiTextArea != null)
-        {
+            var panelWidth = Math.Min(500, Math.Max(280, width - 32));
+            var panelHeight = Math.Min(390, Math.Max(240, height - 80));
+            var x = (width - panelWidth) / 2f;
+            var y = (height - panelHeight) / 2f;
+            var panel = new Rect(x, y, panelWidth, panelHeight);
+
+            guiBox.Invoke(null, new object[] { panel, "METAVIBORA | BLOCO DE NOTAS" });
+
             var edited = guiTextArea.Invoke(null, new object[] {
-                new Rect(14, 34, notesWindow.width - 28, notesWindow.height - 82), notes
+                new Rect(x + 14, y + 42, panelWidth - 28, panelHeight - 100), notes
             }) as string;
-
             if (edited != null) notes = edited;
-        }
 
-        if (guiButton != null)
-        {
             if ((bool)guiButton.Invoke(null, new object[] {
-                    new Rect(14, notesWindow.height - 40, 110, 28), "Salvar" }))
+                    new Rect(x + 14, y + panelHeight - 48, 112, 32), "Salvar" }))
                 SaveNotes();
 
             if ((bool)guiButton.Invoke(null, new object[] {
-                    new Rect(notesWindow.width - 124, notesWindow.height - 40, 110, 28), "Fechar" }))
+                    new Rect(x + panelWidth - 126, y + panelHeight - 48, 112, 32), "Fechar" }))
             {
                 SaveNotes();
                 notesOpen = false;
             }
         }
-
-        guiDragWindow?.Invoke(null, new object[] { new Rect(0, 0, notesWindow.width, 28) });
+        catch
+        {
+            // Do not break the game HUD if an optional UI method is unavailable.
+            guiReady = false;
+        }
     }
 
     private void SaveNotes()
@@ -173,15 +178,15 @@ public sealed class MetaviboraOverlay : MonoBehaviour
     {
         try
         {
-            var playerProperty = typeof(PlayerControl).GetProperty("LocalPlayer", StaticFlags);
-            var player = playerProperty?.GetValue(null);
+            var player = GetStaticMemberValue(typeof(PlayerControl), "LocalPlayer");
             if (player == null) return "";
 
             var tasks = GetMemberValue(player, "myTasks") ??
                         GetMemberValue(player, "Tasks");
             if (tasks == null) return "";
 
-            var countValue = GetMemberValue(tasks, "Count");
+            var countValue = GetMemberValue(tasks, "Count") ??
+                             GetMemberValue(tasks, "Length");
             if (countValue == null) return "";
 
             var total = Convert.ToInt32(countValue);
@@ -196,6 +201,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
                     if (task == null) continue;
 
                     var isComplete = GetMemberValue(task, "IsComplete") ??
+                                     GetMemberValue(task, "isComplete") ??
                                      GetMemberValue(task, "Complete");
                     if (isComplete != null && Convert.ToBoolean(isComplete))
                         completed++;
@@ -208,6 +214,15 @@ public sealed class MetaviboraOverlay : MonoBehaviour
         {
             return "";
         }
+    }
+
+    private static object GetStaticMemberValue(Type type, string name)
+    {
+        if (type == null) return null;
+        var property = type.GetProperty(name, StaticFlags);
+        if (property != null) return property.GetValue(null);
+        var field = type.GetField(name, StaticFlags);
+        return field?.GetValue(null);
     }
 
     private static object GetMemberValue(object instance, string name)
@@ -228,17 +243,22 @@ public sealed class MetaviboraOverlay : MonoBehaviour
     }
 }
 
+// Kept outside the Il2Cpp MonoBehaviour: reflection metadata return types must
+// not be exposed as methods on an injected IL2CPP component.
 internal static class GuiReflection
 {
-    internal static MethodInfo FindGuiMethod(Type guiType, string name, int parameterCount)
+    internal static MethodInfo FindGuiMethod(Type guiType, string name)
     {
         if (guiType == null) return null;
+
         return guiType.GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .FirstOrDefault(m =>
+            .FirstOrDefault(method =>
             {
-                var parameters = m.GetParameters();
-                return m.Name == name && parameters.Length == parameterCount &&
-                       parameters.Length > 0 && parameters[0].ParameterType == typeof(Rect);
+                if (method.Name != name) return false;
+                var parameters = method.GetParameters();
+                return parameters.Length == 2 &&
+                       parameters[0].ParameterType == typeof(Rect) &&
+                       parameters[1].ParameterType == typeof(string);
             });
     }
 }
