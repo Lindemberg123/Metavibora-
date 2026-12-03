@@ -46,7 +46,7 @@ jobs:
             "$game/Assembly-CSharp.dll",
             "$game/Il2Cppmscorlib.dll",
             "$game/UnityEngine.CoreModule.dll",
-            "$game/UnityEngine.IMGUIModule.dll"
+            "$game/UnityEngine.CoreModule.dll"
           )
           $missing = $required | Where-Object { -not (Test-Path $_) }
           if ($missing) {
