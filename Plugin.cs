@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Metavibora;
 
-[BepInPlugin(Id, "Metavibora Tools", "3.3.0")]
+[BepInPlugin(Id, "Metavibora Tools", "3.3.1")]
 public sealed class MetaviboraPlugin : BasePlugin
 {
     public const string Id = "com.berg.metavibora";
@@ -19,13 +19,20 @@ public sealed class MetaviboraPlugin : BasePlugin
     public override void Load()
     {
         Logger = Log;
-        ClassInjector.RegisterTypeInIl2Cpp<MetaviboraOverlay>();
+        // BepInEx 6 owns a persistent manager GameObject. Its AddComponent<T>()
+        // helper registers/attaches injected IL2CPP behaviours through the supported path.
+        try
+        {
+            AddComponent<MetaviboraOverlay>();
+            MetaviboraPlugin.Logger?.LogInfo("Metavibora: AddComponent<MetaviboraOverlay>() solicitado pelo BasePlugin.");
+        }
+        catch (Exception ex)
+        {
+            MetaviboraPlugin.Logger?.LogError("Metavibora: falha ao anexar overlay pelo BasePlugin: " + ex);
+            throw;
+        }
 
-        var gameObject = new GameObject("MetaviboraTools");
-        UnityEngine.Object.DontDestroyOnLoad(gameObject);
-        gameObject.AddComponent<MetaviboraOverlay>();
-
-        MetaviboraPlugin.Logger?.LogInfo("Metavibora Tools 3.3.0 carregado: bloco de notas e contador de tarefas.");
+        MetaviboraPlugin.Logger?.LogInfo("Metavibora Tools 3.3.1 carregado: bloco de notas e contador de tarefas.");
     }
 }
 
