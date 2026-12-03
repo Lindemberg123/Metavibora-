@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Metavibora;
 
-[BepInPlugin(Id, "Metavibora Tools", "3.1.0")]
+[BepInPlugin(Id, "Metavibora Tools", "3.2.0")]
 public sealed class MetaviboraPlugin : BasePlugin
 {
     public const string Id = "com.berg.metavibora";
@@ -22,7 +22,7 @@ public sealed class MetaviboraPlugin : BasePlugin
         UnityEngine.Object.DontDestroyOnLoad(gameObject);
         gameObject.AddComponent<MetaviboraOverlay>();
 
-        Log.LogInfo("Metavibora Tools 3.1.0 carregado: bloco de notas e contador de tarefas.");
+        Log.LogInfo("Metavibora Tools 3.2.0 carregado: bloco de notas e contador de tarefas.");
     }
 }
 
@@ -37,7 +37,9 @@ public sealed class MetaviboraOverlay : MonoBehaviour
     private string notesPath = "";
     private bool notesOpen;
     private bool guiReady;
-    private bool guiWarningShown;
+    private bool overlayUpdateLogged;
+    private bool onGuiLogged;
+    private float nextGuiRetryTime;
     private MethodInfo guiButton;
     private MethodInfo guiLabel;
     private MethodInfo guiBox;
@@ -45,7 +47,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
 
     public MetaviboraOverlay(IntPtr ptr) : base(ptr) { }
 
-    private void Start()
+    public void Start()
     {
         try
         {
@@ -56,6 +58,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
         }
         catch { }
 
+        Log.LogInfo("Metavibora: overlay Start executado.");
         CacheGuiMethods();
     }
 
@@ -84,7 +87,11 @@ public sealed class MetaviboraOverlay : MonoBehaviour
                     .FirstOrDefault(t => t != null);
             }
 
-            if (guiType == null) return;
+            if (guiType == null)
+            {
+                Log.LogWarning("Metavibora: UnityEngine.GUI não foi encontrado; nova tentativa em breve.");
+                return;
+            }
 
             guiButton = GuiReflection.FindGuiMethod(guiType, "Button");
             guiLabel = GuiReflection.FindGuiMethod(guiType, "Label");
@@ -93,22 +100,37 @@ public sealed class MetaviboraOverlay : MonoBehaviour
 
             guiReady = guiButton != null && guiLabel != null &&
                        guiBox != null && guiTextArea != null;
+            Log.LogInfo($"Metavibora: IMGUI {(guiReady ? "pronto" : "incompleto")} (Button={guiButton != null}, Label={guiLabel != null}, Box={guiBox != null}, TextArea={guiTextArea != null}).");
         }
-        catch
+        catch (Exception ex)
         {
             guiReady = false;
+            Log.LogError("Metavibora: falha ao localizar IMGUI: " + ex);
         }
     }
 
-    private void OnGUI()
+    public void Update()
     {
+        if (!overlayUpdateLogged)
+        {
+            overlayUpdateLogged = true;
+            Log.LogInfo("Metavibora: Update do overlay está ativo.");
+        }
+    }
+
+    public void OnGUI()
+    {
+        if (!onGuiLogged)
+        {
+            onGuiLogged = true;
+            Log.LogInfo("Metavibora: callback OnGUI executado.");
+        }
+
         if (!guiReady)
         {
-            if (!guiWarningShown)
+            if (Time.unscaledTime >= nextGuiRetryTime)
             {
-                guiWarningShown = true;
-                // A later scene/load can make IMGUI available; retry once per frame
-                // until the module resolves successfully.
+                nextGuiRetryTime = Time.unscaledTime + 2f;
                 CacheGuiMethods();
             }
             return;
@@ -153,10 +175,11 @@ public sealed class MetaviboraOverlay : MonoBehaviour
                 notesOpen = false;
             }
         }
-        catch
+        catch (Exception ex)
         {
             // Do not break the game HUD if an optional UI method is unavailable.
             guiReady = false;
+            Log.LogError("Metavibora: erro ao desenhar interface: " + ex);
         }
     }
 
@@ -237,7 +260,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
         return field?.GetValue(instance);
     }
 
-    private void OnDestroy()
+    public void OnDestroy()
     {
         SaveNotes();
     }
