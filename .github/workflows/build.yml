@@ -21,43 +21,42 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Verify game references
+      - name: Verify BepInEx and Among Us references
         shell: pwsh
         run: |
+          if (Test-Path "core/BepInEx.Core.dll") {
+            $bep = "core"
+          } else {
+            $bep = "."
+          }
+
+          if (Test-Path "interop/Assembly-CSharp.dll") {
+            $game = "interop"
+          } elseif (Test-Path "BepInEx/interop/Assembly-CSharp.dll") {
+            $game = "BepInEx/interop"
+          } else {
+            $game = "."
+          }
+
           $required = @(
-            "BepInEx.Core.dll",
-            "BepInEx.Unity.IL2CPP.dll",
-            "0Harmony.dll",
-            "Il2CppInterop.Runtime.dll"
+            "$bep/BepInEx.Core.dll",
+            "$bep/BepInEx.Unity.IL2CPP.dll",
+            "$bep/0Harmony.dll",
+            "$bep/Il2CppInterop.Runtime.dll",
+            "$game/Assembly-CSharp.dll",
+            "$game/Il2Cppmscorlib.dll",
+            "$game/UnityEngine.CoreModule.dll",
+            "$game/UnityEngine.IMGUIModule.dll"
           )
           $missing = $required | Where-Object { -not (Test-Path $_) }
           if ($missing) {
-            Write-Error ("Missing BepInEx reference DLLs: " + ($missing -join ", "))
+            Write-Error ("Missing required references: " + ($missing -join ", "))
             exit 1
           }
 
-          if (Test-Path "BepInEx/interop/Assembly-CSharp.dll") {
-            $gameRequired = @(
-              "BepInEx/interop/Assembly-CSharp.dll",
-              "BepInEx/interop/Il2Cppmscorlib.dll",
-              "BepInEx/interop/UnityEngine.CoreModule.dll"
-            )
-            $gameMissing = $gameRequired | Where-Object { -not (Test-Path $_) }
-            if ($gameMissing) {
-              Write-Error ("Incomplete current-game interop set: " + ($gameMissing -join ", "))
-              exit 1
-            }
-            Write-Host "Using game interop assemblies from BepInEx/interop."
-          }
-          else {
-            $fallback = @("Assembly-CSharp.dll", "Il2Cppmscorlib.dll", "UnityEngine.CoreModule.dll")
-            $fallbackMissing = $fallback | Where-Object { -not (Test-Path $_) }
-            if ($fallbackMissing) {
-              Write-Error ("Missing fallback game references: " + ($fallbackMissing -join ", "))
-              exit 1
-            }
-            Write-Warning "BepInEx/interop was not committed. This build uses the repository fallback references and is not proof of compatibility with the newest Among Us patch."
-          }
+          Write-Host "BepInEx references: $bep"
+          Write-Host "Among Us / Unity references: $game"
+          Write-Host "All required references are present."
 
       - name: Restore
         run: dotnet restore Metavibora.csproj
@@ -72,27 +71,26 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           Copy-Item "bin/Release/net10.0/Metavibora.dll" "$out/Metavibora.dll"
           @"
-          Metavibora Tools 3.2.0
-          BepInEx IL2CPP plugin
+          Metavibora Tools 3.3.0
+          Plugin BepInEx IL2CPP para Among Us.
 
-          Features:
-          - In-game notepad with automatic file saving.
-          - Local player task counter.
-          - IMGUI module resolution by UnityEngine.IMGUIModule.
-          - Notepad drawn directly in OnGUI without a reflected GUI.Window delegate.
+          Recursos:
+          - Bloco de notas com salvamento em BepInEx/config/metavibora-notes.txt.
+          - Contador de tarefas do jogador local.
+          - Interface usando chamadas diretas de UnityEngine.GUI, sem busca refletida dos métodos IMGUI.
 
-          Install:
-          1. Install BepInEx IL2CPP compatible with your Among Us installation.
-          2. Remove older Metavibora.dll copies from BepInEx/plugins/.
-          3. Copy this Metavibora.dll into BepInEx/plugins/.
-          4. Start the game.
-          "@ | Set-Content "$out/LEIA-ME.txt"
-          Compress-Archive -Path "$out/*" -DestinationPath "Metavibora-Tools-3.2.0.zip" -Force
+          Instalação:
+          1. Faça uma cópia de segurança da DLL antiga.
+          2. Remova versões antigas duplicadas de Metavibora.dll em BepInEx/plugins/.
+          3. Copie Metavibora.dll para BepInEx/plugins/.
+          4. Inicie o jogo e confira BepInEx/LogOutput.log.
+          "@ | Set-Content "$out/LEIA-ME.txt" -Encoding UTF8
+          Compress-Archive -Path "$out/*" -DestinationPath "Metavibora-Tools-3.3.0.zip" -Force
 
       - name: Upload DLL
         uses: actions/upload-artifact@v4
         with:
-          name: Metavibora-Tools-DLL
+          name: Metavibora-Tools-DLL-3.3.0
           path: bin/Release/net10.0/Metavibora.dll
           if-no-files-found: error
           retention-days: 30
@@ -100,7 +98,7 @@ jobs:
       - name: Upload install package
         uses: actions/upload-artifact@v4
         with:
-          name: Metavibora-Tools-3.2.0
-          path: Metavibora-Tools-3.2.0.zip
+          name: Metavibora-Tools-3.3.0
+          path: Metavibora-Tools-3.3.0.zip
           if-no-files-found: error
           retention-days: 30
