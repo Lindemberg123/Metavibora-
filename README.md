@@ -16,7 +16,7 @@ O projeto reconhece os dois layouts de diretório:
 - DLLs do BepInEx em `core/` ou na raiz.
 - DLLs geradas do jogo em `interop/`, `BepInEx/interop/` ou na raiz.
 
-O plugin usa `UnityEngine.GUI` diretamente, com referência a `UnityEngine.IMGUIModule.dll`, em vez de localizar os métodos IMGUI por reflexão.
+O plugin resolve `UnityEngine.GUI` em tempo de execução no assembly `UnityEngine.IMGUIModule`, para não exigir que essa DLL esteja versionada no repositório de compilação.
 
 ## Instalação
 
