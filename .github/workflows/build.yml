@@ -70,7 +70,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           Copy-Item "bin/Release/net10.0/Metavibora.dll" "$out/Metavibora.dll"
           @"
-          Metavibora Tools 3.3.0
+          Metavibora Tools 3.3.1
           Plugin BepInEx IL2CPP para Among Us.
 
           Recursos:
@@ -84,12 +84,12 @@ jobs:
           3. Copie Metavibora.dll para BepInEx/plugins/.
           4. Inicie o jogo e confira BepInEx/LogOutput.log.
           "@ | Set-Content "$out/LEIA-ME.txt" -Encoding UTF8
-          Compress-Archive -Path "$out/*" -DestinationPath "Metavibora-Tools-3.3.0.zip" -Force
+          Compress-Archive -Path "$out/*" -DestinationPath "Metavibora-Tools-3.3.1.zip" -Force
 
       - name: Upload DLL
         uses: actions/upload-artifact@v4
         with:
-          name: Metavibora-Tools-DLL-3.3.0
+          name: Metavibora-Tools-DLL-3.3.1
           path: bin/Release/net10.0/Metavibora.dll
           if-no-files-found: error
           retention-days: 30
@@ -97,7 +97,7 @@ jobs:
       - name: Upload install package
         uses: actions/upload-artifact@v4
         with:
-          name: Metavibora-Tools-3.3.0
-          path: Metavibora-Tools-3.3.0.zip
+          name: Metavibora-Tools-3.3.1
+          path: Metavibora-Tools-3.3.1.zip
           if-no-files-found: error
           retention-days: 30
