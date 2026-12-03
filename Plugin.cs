@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
+using BepInEx.Logging;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 
@@ -13,16 +14,18 @@ namespace Metavibora;
 public sealed class MetaviboraPlugin : BasePlugin
 {
     public const string Id = "com.berg.metavibora";
+    internal static ManualLogSource Logger;
 
     public override void Load()
     {
+        Logger = Log;
         ClassInjector.RegisterTypeInIl2Cpp<MetaviboraOverlay>();
 
         var gameObject = new GameObject("MetaviboraTools");
         UnityEngine.Object.DontDestroyOnLoad(gameObject);
         gameObject.AddComponent<MetaviboraOverlay>();
 
-        Log.LogInfo("Metavibora Tools 3.2.0 carregado: bloco de notas e contador de tarefas.");
+        MetaviboraPlugin.Logger?.LogInfo("Metavibora Tools 3.2.0 carregado: bloco de notas e contador de tarefas.");
     }
 }
 
@@ -58,7 +61,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
         }
         catch { }
 
-        Log.LogInfo("Metavibora: overlay Start executado.");
+        MetaviboraPlugin.Logger?.LogInfo("Metavibora: overlay Start executado.");
         CacheGuiMethods();
     }
 
@@ -89,7 +92,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
 
             if (guiType == null)
             {
-                Log.LogWarning("Metavibora: UnityEngine.GUI não foi encontrado; nova tentativa em breve.");
+                MetaviboraPlugin.Logger?.LogWarning("Metavibora: UnityEngine.GUI não foi encontrado; nova tentativa em breve.");
                 return;
             }
 
@@ -100,12 +103,12 @@ public sealed class MetaviboraOverlay : MonoBehaviour
 
             guiReady = guiButton != null && guiLabel != null &&
                        guiBox != null && guiTextArea != null;
-            Log.LogInfo($"Metavibora: IMGUI {(guiReady ? "pronto" : "incompleto")} (Button={guiButton != null}, Label={guiLabel != null}, Box={guiBox != null}, TextArea={guiTextArea != null}).");
+            MetaviboraPlugin.Logger?.LogInfo($"Metavibora: IMGUI {(guiReady ? "pronto" : "incompleto")} (Button={guiButton != null}, Label={guiLabel != null}, Box={guiBox != null}, TextArea={guiTextArea != null}).");
         }
         catch (Exception ex)
         {
             guiReady = false;
-            Log.LogError("Metavibora: falha ao localizar IMGUI: " + ex);
+            MetaviboraPlugin.Logger?.LogError("Metavibora: falha ao localizar IMGUI: " + ex);
         }
     }
 
@@ -114,7 +117,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
         if (!overlayUpdateLogged)
         {
             overlayUpdateLogged = true;
-            Log.LogInfo("Metavibora: Update do overlay está ativo.");
+            MetaviboraPlugin.Logger?.LogInfo("Metavibora: Update do overlay está ativo.");
         }
     }
 
@@ -123,7 +126,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
         if (!onGuiLogged)
         {
             onGuiLogged = true;
-            Log.LogInfo("Metavibora: callback OnGUI executado.");
+            MetaviboraPlugin.Logger?.LogInfo("Metavibora: callback OnGUI executado.");
         }
 
         if (!guiReady)
@@ -179,7 +182,7 @@ public sealed class MetaviboraOverlay : MonoBehaviour
         {
             // Do not break the game HUD if an optional UI method is unavailable.
             guiReady = false;
-            Log.LogError("Metavibora: erro ao desenhar interface: " + ex);
+            MetaviboraPlugin.Logger?.LogError("Metavibora: erro ao desenhar interface: " + ex);
         }
     }
 
