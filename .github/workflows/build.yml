@@ -2,23 +2,78 @@ name: Build Metavibora
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build plugin
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      - name: Compilar
-        run: dotnet build Metavibora.csproj -c Release
+      - name: Verify game references
+        shell: pwsh
+        run: |
+          $required = @(
+            "BepInEx.Core.dll",
+            "BepInEx.Unity.IL2CPP.dll",
+            "0Harmony.dll",
+            "Il2CppInterop.Runtime.dll",
+            "Assembly-CSharp.dll",
+            "Il2Cppmscorlib.dll",
+            "UnityEngine.CoreModule.dll"
+          )
+          $missing = $required | Where-Object { -not (Test-Path $_) }
+          if ($missing) {
+            Write-Error ("Missing reference DLLs: " + ($missing -join ", "))
+            exit 1
+          }
 
-      - name: Enviar DLL
+      - name: Restore
+        run: dotnet restore Metavibora.csproj
+
+      - name: Compile Release
+        run: dotnet build Metavibora.csproj --configuration Release --no-restore
+
+      - name: Prepare release package
+        shell: pwsh
+        run: |
+          $out = "package/Metavibora"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item "bin/Release/net10.0/Metavibora.dll" "$out/Metavibora.dll"
+          @"
+          Metavibora 2.0.0
+          BepInEx IL2CPP plugin
+          
+          Install:
+          1. Install BepInEx for Among Us (IL2CPP).
+          2. Copy Metavibora.dll into BepInEx/plugins/.
+          3. Start the game and check the BepInEx log.
+          "@ | Set-Content "$out/LEIA-ME.txt"
+          Compress-Archive -Path "$out/*" -DestinationPath "Metavibora-2.0.0.zip" -Force
+
+      - name: Upload DLL
         uses: actions/upload-artifact@v4
         with:
-          name: Metavibora-dll
+          name: Metavibora-DLL
           path: bin/Release/net10.0/Metavibora.dll
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload install package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Metavibora-2.0.0
+          path: Metavibora-2.0.0.zip
+          if-no-files-found: error
+          retention-days: 30
