@@ -78,9 +78,9 @@ public sealed class MetaviboraOverlay : MonoBehaviour
 
         if (guiType == null) return;
 
-        guiButton = FindGuiMethod("Button", 2);
-        guiLabel = FindGuiMethod("Label", 2);
-        guiTextArea = FindGuiMethod("TextArea", 2);
+        guiButton = GuiReflection.FindGuiMethod(guiType, "Button", 2);
+        guiLabel = GuiReflection.FindGuiMethod(guiType, "Label", 2);
+        guiTextArea = GuiReflection.FindGuiMethod(guiType, "TextArea", 2);
         guiWindow = guiType.GetMethods(BindingFlags.Public | BindingFlags.Static)
             .FirstOrDefault(m =>
             {
@@ -98,13 +98,6 @@ public sealed class MetaviboraOverlay : MonoBehaviour
                                  m.GetParameters()[0].ParameterType == typeof(Rect));
     }
 
-    private MethodInfo FindGuiMethod(string name, int parameterCount)
-    {
-        return guiType.GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .FirstOrDefault(m => m.Name == name &&
-                                 m.GetParameters().Length == parameterCount &&
-                                 m.GetParameters()[0].ParameterType == typeof(Rect));
-    }
 
     private void OnGUI()
     {
@@ -232,5 +225,20 @@ public sealed class MetaviboraOverlay : MonoBehaviour
     private void OnDestroy()
     {
         SaveNotes();
+    }
+}
+
+internal static class GuiReflection
+{
+    internal static MethodInfo FindGuiMethod(Type guiType, string name, int parameterCount)
+    {
+        if (guiType == null) return null;
+        return guiType.GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .FirstOrDefault(m =>
+            {
+                var parameters = m.GetParameters();
+                return m.Name == name && parameters.Length == parameterCount &&
+                       parameters.Length > 0 && parameters[0].ParameterType == typeof(Rect);
+            });
     }
 }
