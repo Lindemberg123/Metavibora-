@@ -16,10 +16,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 10
+      - name: Setup .NET 6
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 6.0.x
 
       - name: Verify BepInEx and Among Us references
         shell: pwsh
@@ -45,7 +45,6 @@ jobs:
             "$bep/Il2CppInterop.Runtime.dll",
             "$game/Assembly-CSharp.dll",
             "$game/Il2Cppmscorlib.dll",
-            "$game/UnityEngine.CoreModule.dll",
             "$game/UnityEngine.CoreModule.dll"
           )
           $missing = $required | Where-Object { -not (Test-Path $_) }
@@ -69,7 +68,7 @@ jobs:
         run: |
           $out = "package/Metavibora"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item "bin/Release/net10.0/Metavibora.dll" "$out/Metavibora.dll"
+          Copy-Item "bin/Release/net6.0/Metavibora.dll" "$out/Metavibora.dll"
           @"
           Metavibora Tools 3.3.0
           Plugin BepInEx IL2CPP para Among Us.
@@ -77,7 +76,7 @@ jobs:
           Recursos:
           - Bloco de notas com salvamento em BepInEx/config/metavibora-notes.txt.
           - Contador de tarefas do jogador local.
-          - Interface usando chamadas diretas de UnityEngine.GUI, sem busca refletida dos métodos IMGUI.
+          - Interface com resolução em tempo de execução dos métodos IMGUI do Unity.
 
           Instalação:
           1. Faça uma cópia de segurança da DLL antiga.
@@ -91,7 +90,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Metavibora-Tools-DLL-3.3.0
-          path: bin/Release/net10.0/Metavibora.dll
+          path: bin/Release/net6.0/Metavibora.dll
           if-no-files-found: error
           retention-days: 30
 
