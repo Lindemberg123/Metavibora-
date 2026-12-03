@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -7,22 +6,22 @@
     <RootNamespace>Metavibora</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>disable</ImplicitUsings>
-    <BepInExDir>$(MSBuildProjectDirectory)</BepInExDir>
-    <GameInteropDir Condition="Exists('$(MSBuildProjectDirectory)/BepInEx/interop/Assembly-CSharp.dll')">$(MSBuildProjectDirectory)/BepInEx/interop</GameInteropDir>
+    <BepInExDir Condition="Exists('$(MSBuildProjectDirectory)/core/BepInEx.Core.dll')">$(MSBuildProjectDirectory)/core</BepInExDir>
+    <BepInExDir Condition="'$(BepInExDir)' == ''">$(MSBuildProjectDirectory)</BepInExDir>
+    <GameInteropDir Condition="Exists('$(MSBuildProjectDirectory)/interop/Assembly-CSharp.dll')">$(MSBuildProjectDirectory)/interop</GameInteropDir>
+    <GameInteropDir Condition="'$(GameInteropDir)' == '' and Exists('$(MSBuildProjectDirectory)/BepInEx/interop/Assembly-CSharp.dll')">$(MSBuildProjectDirectory)/BepInEx/interop</GameInteropDir>
     <GameInteropDir Condition="'$(GameInteropDir)' == ''">$(MSBuildProjectDirectory)</GameInteropDir>
-    <UnityInteropDir Condition="Exists('$(MSBuildProjectDirectory)/BepInEx/interop/UnityEngine.CoreModule.dll')">$(MSBuildProjectDirectory)/BepInEx/interop</UnityInteropDir>
-    <UnityInteropDir Condition="'$(UnityInteropDir)' == ''">$(MSBuildProjectDirectory)</UnityInteropDir>
+    <UnityInteropDir Condition="Exists('$(GameInteropDir)/UnityEngine.CoreModule.dll')">$(GameInteropDir)</UnityInteropDir>
+    <UnityInteropDir Condition="'$(UnityInteropDir)' == ''">$(MSBuildProjectDirectory)/unity-libs</UnityInteropDir>
   </PropertyGroup>
-
   <ItemGroup>
     <Reference Include="BepInEx.Core"><HintPath>$(BepInExDir)/BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(BepInExDir)/BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(BepInExDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppInterop.Runtime"><HintPath>$(BepInExDir)/Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
-
     <Reference Include="Assembly-CSharp"><HintPath>$(GameInteropDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2Cppmscorlib"><HintPath>$(GameInteropDir)/Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityInteropDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityInteropDir)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
-
 </Project>
