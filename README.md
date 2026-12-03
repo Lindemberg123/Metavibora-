@@ -4,30 +4,25 @@ Plugin BepInEx IL2CPP para Among Us.
 
 ## Recursos
 
-- **Bloco de notas:** botão no canto superior direito. A janela permite escrever, salvar e fechar. O conteúdo é salvo em `BepInEx/config/metavibora-notes.txt`.
-- **Contador de tarefas:** mostra tarefas concluídas e o total do jogador local no HUD.
+- **Bloco de notas:** botão no canto superior direito; permite escrever, salvar e fechar. O texto fica em `BepInEx/config/metavibora-notes.txt`.
+- **Contador de tarefas:** mostra o progresso do jogador local quando a lista de tarefas estiver disponível.
 
-As mecânicas antigas de Viper, troca de impostor e transformação foram removidas.
+As funções antigas de Viper, troca de impostor e transformação não fazem parte desta versão.
 
-## Compatibilidade e compilação
+## Referências para compilação
 
-A versão 3.1.0 resolve a classe gráfica pelo assembly `UnityEngine.IMGUIModule` e desenha a janela diretamente em `OnGUI`, sem depender do callback refletido de `GUI.Window`. A leitura do jogador local aceita propriedades ou campos e a lista de tarefas aceita contagem por `Count` ou `Length`.
+O projeto reconhece os dois layouts de diretório:
 
-Para compilar contra a versão exata instalada do Among Us, coloque no diretório do projeto as DLLs atuais geradas pelo BepInEx:
+- DLLs do BepInEx em `core/` ou na raiz.
+- DLLs geradas do jogo em `interop/`, `BepInEx/interop/` ou na raiz.
 
-- `BepInEx/interop/Assembly-CSharp.dll`
-- `BepInEx/interop/Il2Cppmscorlib.dll`
-- `BepInEx/interop/UnityEngine.CoreModule.dll`
-
-O projeto prioriza essas referências quando a pasta existe. As referências BepInEx/Il2CppInterop/Harmony também precisam corresponder à instalação usada.
-
-**Importante:** o ZIP de diagnóstico fornecido contém as DLLs de interop do jogo, mas não inclui `BepInEx.Core.dll`, `BepInEx.Unity.IL2CPP.dll`, `0Harmony.dll` ou `Il2CppInterop.Runtime.dll`. Portanto, não é possível afirmar que a compilação do GitHub esteja usando o conjunto completo exato do aparelho até essas quatro bibliotecas também serem fornecidas. Sem elas, o workflow usa as referências de fallback versionadas no repositório e avisa sobre essa limitação.
+O plugin usa `UnityEngine.GUI` diretamente, com referência a `UnityEngine.IMGUIModule.dll`, em vez de localizar os métodos IMGUI por reflexão.
 
 ## Instalação
 
-1. Use uma instalação BepInEx IL2CPP compatível com a versão do Among Us.
-2. Remova cópias antigas de `Metavibora.dll` da pasta `BepInEx/plugins/`.
-3. Copie a nova `Metavibora.dll` para `BepInEx/plugins/`.
+1. Faça uma cópia de segurança da DLL antiga.
+2. Remova cópias antigas/duplicadas de `Metavibora.dll` da pasta `BepInEx/plugins/`.
+3. Copie a nova DLL para `BepInEx/plugins/`.
 4. Inicie o jogo e confira `BepInEx/LogOutput.log`.
 
-A compilação confirma que o código gera a DLL; a validação final da interface e do contador precisa ser feita dentro de uma partida no aparelho.
+Uma compilação bem-sucedida confirma que a DLL foi gerada com as referências disponíveis no repositório. A confirmação final de que a interface aparece e de que o contador lê as tarefas exige testar a DLL dentro do jogo.
